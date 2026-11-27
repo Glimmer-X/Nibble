@@ -27,7 +27,8 @@ public final class Backends: BackendProvider {
                 address: settings.hermes.address, profile: settings.hermes.profile, apiKey: key(for: settings),
                 model: settings.hermes.model, thinking: settings.thinking
             )
-        case .openAI: OpenAICompatibleBackend(address: address, model: model, apiKey: key(for: settings), thinking: settings.thinking)
+        case .openAI: OpenAICompatibleBackend(address: address, model: model, apiKey: key(for: settings), thinking: settings.thinking,
+                                              search: settings.search && settings.searchesWeb)
         case .gemini: GeminiBackend(address: address, model: model, apiKey: key(for: settings), thinking: settings.thinking, search: settings.search)
         case .anthropic: AnthropicBackend(address: address, model: model, apiKey: key(for: settings), thinking: settings.thinking, search: settings.search)
         }

@@ -278,6 +278,23 @@ enum HTTP {
 }
 
 extension ChatRequest {
+    /// The same request with today's date in front of the instructions, so a model that searches
+    /// knows which day "today" is (models know only the day they were trained).
+    func dated(_ now: Date = Date(), in zone: TimeZone = .current) -> ChatRequest {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = zone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd, EEEE"
+        let line = "Today is \(formatter.string(from: now)) (time zone \(zone.identifier))."
+        return ChatRequest(
+            history: history, input: input, remoteSessionID: remoteSessionID,
+            instructions: instructions.map { "\(line)\n\n\($0)" } ?? line
+        )
+    }
+
     /// The same request with the instructions in front of the first question, for models that
     /// take no system prompt.
     var foldingInstructions: ChatRequest {

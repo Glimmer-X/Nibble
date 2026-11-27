@@ -274,6 +274,46 @@ import Testing
         #expect(!HTTP.refusesSearch(BackendError.server(status: 500, message: "search backend down")))
     }
 
+    @Test func deepSeekSearchStepsLightTheBoardAndCitationsBecomeSources() {
+        func chunk(_ choice: [String: Any]) -> [String: Any] { ["choices": [choice]] }
+        let search: [String: Any] = ["type": "call_started", "step": 0,
+                                     "call": ["action": ["type": "search", "queries": ["伦敦 今天 天气", "London weather today"]]]]
+        #expect(OpenAICompatibleBackend.events(in: chunk(["delta": [:], "server_tool_event": search]))
+            == [.activity(Activity(.searching, detail: "伦敦 今天 天气 · London weather today"))])
+        let open: [String: Any] = ["type": "call_started", "call": ["action": ["type": "open_page", "url": "https://www.weather.com/today"]]]
+        #expect(OpenAICompatibleBackend.events(in: chunk(["delta": [:], "server_tool_event": open]))
+            == [.activity(Activity(.reading, detail: "weather.com"))])
+        #expect(OpenAICompatibleBackend.events(in: chunk(["delta": [:], "server_tool_event": ["type": "call_completed"]])) == [.activityEnded])
+        #expect(OpenAICompatibleBackend.events(in: chunk(["delta": [:], "server_tool_event": ["type": "step_reasoning_done"]])) == [])
+        let last: [String: Any] = ["delta": ["content": "", "annotations": [
+            ["type": "url_citation", "url_citation": ["url": "https://www.metoffice.gov.uk/weather", "title": "Met Office", "start_index": 0, "end_index": 9]],
+        ]], "finish_reason": "stop"]
+        #expect(OpenAICompatibleBackend.events(in: chunk(last))
+            == [.sources([Source(name: "metoffice.gov.uk", url: URL(string: "https://www.metoffice.gov.uk/weather")!)])])
+        #expect(OpenAICompatibleBackend.searchTools.first?["type"] as? String == "deepseek_web_search")
+    }
+
+    @Test func onlyDeepSeekSearchesAmongTheOpenAICompatibleServices() {
+        var settings = BackendSettings(kind: .openAI)
+        settings.openAI.address = "https://api.deepseek.com"
+        #expect(settings.searchesWeb)
+        settings.openAI.address = "api.deepseek.com/v1"
+        #expect(settings.searchesWeb)
+        settings.openAI.address = "https://openrouter.ai/api/v1"
+        #expect(!settings.searchesWeb)
+        #expect(BackendSettings(kind: .gemini).searchesWeb && BackendSettings(kind: .anthropic).searchesWeb)
+        #expect(!BackendSettings(kind: .hermes).searchesWeb)
+    }
+
+    @Test func aSearchingRequestKnowsTodaysDate() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let now = Date(timeIntervalSince1970: 1_795_800_000) // 2026-11-27
+        let plain = ChatRequest(history: [], input: .init(role: .user, text: "weather?"))
+        #expect(plain.dated(now, in: zone).instructions == "Today is 2026-11-27, Friday (time zone Europe/London).")
+        let persona = ChatRequest(history: [], input: .init(role: .user, text: "hi"), instructions: "Be brief.")
+        #expect(persona.dated(now, in: zone).instructions == "Today is 2026-11-27, Friday (time zone Europe/London).\n\nBe brief.")
+    }
+
     @Test func claudeMessagesPutImagesBeforeText() throws {
         let request = ChatRequest(
             history: [],

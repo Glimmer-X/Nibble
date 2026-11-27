@@ -163,9 +163,6 @@ public struct BackendSettings: Codable, Sendable, Equatable {
         /// A model's API, answering as the reader's personas (Hermes has profiles of its own).
         public var isAPI: Bool { self != .hermes }
 
-        /// Whether the service can search the web itself while it answers (Gemini, Claude).
-        public var searchesWeb: Bool { self == .gemini || self == .anthropic }
-
         /// Where the API is when its address is left empty (none for the OpenAI-compatible kind).
         public var officialAddress: String? {
             switch self {
@@ -180,7 +177,7 @@ public struct BackendSettings: Codable, Sendable, Equatable {
     public var kind: Kind
     /// How hard thinking models think, for every backend.
     public var thinking: ThinkingLevel
-    /// Whether services that can search the web (`Kind.searchesWeb`) may, when the model sees fit.
+    /// Whether services that can search the web (`searchesWeb`) may, when the model sees fit.
     public var search: Bool
     public var hermes: Hermes
     public var openAI: API
@@ -224,6 +221,23 @@ public struct BackendSettings: Codable, Sendable, Equatable {
     public func address(_ kind: Kind) -> String {
         let set = self[api: kind].address
         return set.isEmpty ? kind.officialAddress ?? "" : set
+    }
+
+    /// Whether the service in use can search the web itself while it answers: Gemini, Claude, and
+    /// DeepSeek among the OpenAI-compatible ones.
+    public var searchesWeb: Bool {
+        switch kind {
+        case .gemini, .anthropic: true
+        case .openAI: Self.isDeepSeek(address(.openAI))
+        case .hermes: false
+        }
+    }
+
+    /// Whether an address is DeepSeek's own API, which has a web search of its own.
+    public static func isDeepSeek(_ address: String) -> Bool {
+        var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.contains("://") { text = "https://" + text }
+        return URL(string: text)?.host()?.lowercased() == "api.deepseek.com"
     }
 
     public struct Hermes: Codable, Sendable, Equatable {

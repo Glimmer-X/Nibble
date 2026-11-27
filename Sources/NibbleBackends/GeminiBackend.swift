@@ -29,7 +29,7 @@ public struct GeminiBackend: ChatBackend {
     }
 
     public func respond(to request: ChatRequest) -> AsyncThrowingStream<ChatEvent, any Error> {
-        HTTP.reply(to: request) { request, continuation in
+        HTTP.reply(to: search ? request.dated() : request) { request, continuation in
             try await HTTP.withSearch(search ? [true, false] : [false]) { search in
                 do {
                     try await HTTP.withThinking(thinking) { level in

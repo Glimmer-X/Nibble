@@ -40,7 +40,7 @@ public struct AnthropicBackend: ChatBackend {
     }
 
     public func respond(to request: ChatRequest) -> AsyncThrowingStream<ChatEvent, any Error> {
-        HTTP.reply(to: request) { request, continuation in
+        HTTP.reply(to: search ? request.dated() : request) { request, continuation in
             try await HTTP.withSearch(search ? Self.searchTools.map(Optional.some) + [nil] : [nil]) { tool in
                 try await HTTP.withThinking(thinking) { level in
                     try await stream(request, level: level, searchTool: tool, into: continuation)
