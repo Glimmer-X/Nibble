@@ -30,7 +30,7 @@ public struct OpenAICompatibleBackend: ChatBackend {
     }
 
     public func respond(to request: ChatRequest) -> AsyncThrowingStream<ChatEvent, any Error> {
-        HTTP.reply(to: search ? request.dated() : request) { request, continuation in
+        HTTP.reply(to: search ? request.searching() : request) { request, continuation in
             try await HTTP.withSearch(search ? [true, false] : [false]) { search in
                 try await HTTP.withThinking(thinking) { level in
                     try await stream(request, level: level, search: search, into: continuation)

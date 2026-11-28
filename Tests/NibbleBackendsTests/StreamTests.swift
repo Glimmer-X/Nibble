@@ -305,13 +305,14 @@ import Testing
         #expect(!BackendSettings(kind: .hermes).searchesWeb)
     }
 
-    @Test func aSearchingRequestKnowsTodaysDate() throws {
+    @Test func aSearchingRequestKnowsTodaysDateAndThatItCanSearch() throws {
         let zone = try #require(TimeZone(identifier: "Europe/London"))
         let now = Date(timeIntervalSince1970: 1_795_800_000) // 2026-11-27
         let plain = ChatRequest(history: [], input: .init(role: .user, text: "weather?"))
-        #expect(plain.dated(now, in: zone).instructions == "Today is 2026-11-27, Friday (time zone Europe/London).")
+        let note = try #require(plain.searching(now, in: zone).instructions)
+        #expect(note.hasPrefix("Today is 2026-11-27, Friday (time zone Europe/London). You can search the web"))
         let persona = ChatRequest(history: [], input: .init(role: .user, text: "hi"), instructions: "Be brief.")
-        #expect(persona.dated(now, in: zone).instructions == "Today is 2026-11-27, Friday (time zone Europe/London).\n\nBe brief.")
+        #expect(persona.searching(now, in: zone).instructions == note + "\n\nBe brief.")
     }
 
     @Test func claudeMessagesPutImagesBeforeText() throws {

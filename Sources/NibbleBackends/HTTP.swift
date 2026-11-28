@@ -278,9 +278,10 @@ enum HTTP {
 }
 
 extension ChatRequest {
-    /// The same request with today's date in front of the instructions, so a model that searches
-    /// knows which day "today" is (models know only the day they were trained).
-    func dated(_ now: Date = Date(), in zone: TimeZone = .current) -> ChatRequest {
+    /// The same request with a note in front of the instructions for a model that may search:
+    /// today's date (models know only the day they were trained) and that it can look things up,
+    /// so it searches rather than saying it cannot know (models left to judge sometimes do).
+    func searching(_ now: Date = Date(), in zone: TimeZone = .current) -> ChatRequest {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let formatter = DateFormatter()
@@ -288,7 +289,9 @@ extension ChatRequest {
         formatter.timeZone = zone
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd, EEEE"
-        let line = "Today is \(formatter.string(from: now)) (time zone \(zone.identifier))."
+        let line = "Today is \(formatter.string(from: now)) (time zone \(zone.identifier)). You can search the web: "
+            + "when an answer depends on time-sensitive or up-to-date information, search rather than saying you don't know; "
+            + "if a place matters and none is given, go by the time zone."
         return ChatRequest(
             history: history, input: input, remoteSessionID: remoteSessionID,
             instructions: instructions.map { "\(line)\n\n\($0)" } ?? line
